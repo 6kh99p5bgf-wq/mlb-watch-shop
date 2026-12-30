@@ -1,0 +1,39 @@
+name: Refresh shop feed
+
+on:
+  schedule:
+    - cron: "40 9 * * *"   # daily, about 5-6 a.m. Eastern
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: shop-feed
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build mlb-shop.json
+        env:
+          IMPACT_ACCOUNT_SID: ${{ secrets.IMPACT_ACCOUNT_SID }}
+          IMPACT_AUTH_TOKEN: ${{ secrets.IMPACT_AUTH_TOKEN }}
+        run: python3 refresh_mlb_shop.py --out docs/mlb-shop.json
+      # A daily commit keeps GitHub from pausing the schedule after 60 quiet days.
+      - name: Save the list
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/mlb-shop.json
+          git diff --cached --quiet || (git commit -m "Refresh shop" && git push)
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+      - uses: actions/deploy-pages@v4
