@@ -89,6 +89,9 @@ def build(raw):
             continue
         if not (it.get("Url") and it.get("ImageUrl") and to_float(it.get("CurrentPrice"))):
             continue
+        # Pet gear and bag charms match "shirt" and "hat" and would crowd out clothing for fans.
+        if re.search(r"\b(pet|dog|charm)\b", name, re.I):
+            continue
         team = team_of(name)
         if not team:
             continue
